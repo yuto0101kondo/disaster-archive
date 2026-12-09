@@ -54,18 +54,18 @@ class HinagikuClient:
             self.logger.info(msg)
 
     def _wait(self):
-        rest = self.throttle - (time.time() - self._last)
+        rest = self.throttle - (time.monotonic() - self._last)
         if rest > 0:
             time.sleep(rest)
-        self._last = time.time()
+        self._last = time.monotonic()
 
     def search(self, keyword='', from_=0, size=MAX_SIZE, sort='new',
                filters=None):
         """1回の検索呼び出し。filters は {'f-db': '+yahoo_shinsai', ...} 形式
         (値はリスト可)。戻り値: パース済みJSON dict。"""
-        if size > MAX_SIZE:
+        if type(size) is not int or not 1 <= size <= MAX_SIZE:
             raise ValueError(f'size は最大 {MAX_SIZE}')
-        if from_ + size > WINDOW_LIMIT:
+        if type(from_) is not int or from_ < 0 or from_ + size > WINDOW_LIMIT:
             raise ValueError(f'from+size は {WINDOW_LIMIT} まで')
         params = {'csid': 'hina-cross', 'keyword': keyword,
                   'from': from_, 'size': size}
@@ -86,10 +86,22 @@ class HinagikuClient:
                 status, body = self.fetch(url, self.timeout)
                 if status != 200:
                     last_err = HinagikuError(f'HTTP {status}')
+                    if 400 <= status < 500 and status not in {408, 429}:
+                        break
                     continue
-                return json.loads(body)
+                data = json.loads(body)
+                if (not isinstance(data, dict) or type(data.get('hit')) is not int
+                        or data['hit'] < 0 or not isinstance(data.get('list'), list)
+                        or not all(isinstance(r, dict) and isinstance(r.get('id'), str)
+                                   and r['id'] for r in data['list'])):
+                    raise HinagikuError('Unexpected API schema; refusing to treat it as an empty result')
+                return data
+            except urllib.error.HTTPError as e:
+                last_err = e
+                if 400 <= e.code < 500 and e.code not in {408, 429}:
+                    break
             except (urllib.error.URLError, TimeoutError, OSError,
-                    json.JSONDecodeError) as e:
+                    json.JSONDecodeError, UnicodeDecodeError) as e:
                 last_err = e
         raise HinagikuError(f'取得失敗: {url} ({last_err})')
 
@@ -142,10 +154,10 @@ class HinagikuClient:
             return {}
         if total <= WINDOW_LIMIT or not slicers:
             if total > WINDOW_LIMIT:
-                self._log(f'警告: hit={total} が窓上限超過だが分割軸なし '
-                          f'(keyword={keyword!r} filters={filters}) '
-                          f'→ 先頭{WINDOW_LIMIT}件のみ')
+                raise HinagikuError(f'Incomplete harvest: {total} hits exceed the '
+                                    f'{WINDOW_LIMIT}-record window; add slicing axes')
             recs = self.fetch_window(keyword, filters, sort=sort)
+            ensure_complete(total, recs)
             if on_slice:
                 on_slice(keyword, filters, total, len(recs))
             return recs
@@ -161,6 +173,7 @@ class HinagikuClient:
         f2 = dict(filters or {})
         f2[param] = _merge_filter(f2.get(param), ['-' + v for v in values])
         out.update(self.harvest(f2, keyword, rest, sort, on_slice))
+        ensure_complete(total, out)
         return out
 
 
@@ -170,3 +183,10 @@ def _merge_filter(existing, new):
         vals += existing if isinstance(existing, list) else [existing]
     vals += new if isinstance(new, list) else [new]
     return vals
+
+
+def ensure_complete(expected, records):
+    """Do not silently publish truncated, duplicate-heavy or changing snapshots."""
+    if len(records) != expected:
+        raise HinagikuError(f'Incomplete harvest: expected {expected}, got {len(records)} '
+                            'unique IDs; keep checkpoints and review slices/API changes')

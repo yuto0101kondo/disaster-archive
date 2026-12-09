@@ -23,3 +23,14 @@ raw/
 images/
 raw/gcs_transfer/
 tools/resolve_missing_report.txt
+
+# Local validation/browser artifacts and private credentials
+reports/
+.pytest_cache/
+.browser-tools/
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key

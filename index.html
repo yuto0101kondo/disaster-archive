@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="能登半島地震・東日本大震災の写真と記録を、出典・位置精度とともに探す非公式のアーカイブマップ。">
     <title>災害空間変遷アーカイブ・マップ (Beta)</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css"/>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css"/>
-    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.locatecontrol@0.79.0/dist/L.Control.Locate.min.css" />
-    <script src="https://cdn.jsdelivr.net/npm/leaflet.locatecontrol@0.79.0/dist/L.Control.Locate.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" integrity="sha384-lPzjPsFQL6te2x+VxmV6q1DpRxpRk0tmnl2cpwAO5y04ESyc752tnEWPKDfl1olr" crossorigin="anonymous"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" integrity="sha384-5kMSQJ6S4Qj5i09mtMNrWpSi8iXw230pKU76xTmrpezGnNJQzj0NzXjQLLg+jE7k" crossorigin="anonymous"/>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js" integrity="sha384-RLIyj5q1b5XJTn0tqUhucRZe40nFTocRP91R/NkRJHwAe4XxnTV77FXy/vGLiec2" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.locatecontrol@0.79.0/dist/L.Control.Locate.min.css" integrity="sha384-s1weW3rLvQEcQo1OenCYWESkNoaaT6C995dZ4jgUAt+qkjhTNQoN8mhu6ZwQzWNS" crossorigin="anonymous" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet.locatecontrol@0.79.0/dist/L.Control.Locate.min.js" integrity="sha384-XF7O0sxpctKl96bCyBgbgdQbnHDg/ek0LdbWrVUmx/LPh4EDtdIsGculgF93z6wW" crossorigin="anonymous"></script>
     <script async src="https://cloud.google.com/ai/gen-app-builder/client?hl=ja"></script>
     <style>
         :root {
@@ -121,11 +122,40 @@
         .site-footer a { color: #3498db; text-decoration: none; }
         .site-footer a:hover { text-decoration: underline; }
         .site-footer ul { padding-left: 20px; margin: 5px 0 10px 0; }
+        body { display: flex; flex-direction: column; height: 100dvh; }
+        #header, .disclaimer, #data-status { flex-shrink: 0; }
+        #map-container, #list-container { flex: 1; min-height: 0; height: auto; }
+        #header { flex-wrap: wrap; gap: 8px; }
+        #header a { color: inherit; font-size: 0.8rem; }
+        #local-search { min-width: 0; width: 100%; }
+        .card-grid { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+        .chip { font-family: inherit; }
+        .chip.active, .search-btn, .view-toggle button.active { background: #176599 !important; }
+        .toggle-desc-btn, .site-footer a { color: #176599; }
+        .map-warning { color: #b02a1c; }
+        .filter-label { font-size: 0.9rem; font-weight: bold; min-width: 80px; }
+        #layer-control-toggle { width: 100%; border: 0; background: none; color: inherit; font: inherit; }
+        .cluster-list-item { color: inherit; text-decoration: none; }
+        :focus-visible { outline: 3px solid #c27000; outline-offset: 3px; }
+        .skip-link { position: absolute; top: -100px; left: 10px; z-index: 10000; padding: 8px; background: white; color: #176599; }
+        .skip-link:focus { top: 5px; }
+        #data-status { font-size: 0.8rem; padding: 4px 20px; }
+        .status-error { background: #fff3cd; color: #7c3700; }
+        #map-status { position: absolute; bottom: 10px; left: 10px; z-index: 1000; max-width: 70%; background: var(--panel-bg); padding: 6px; font-size: 0.8rem; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+        @media (prefers-color-scheme: dark) {
+            .toggle-desc-btn, .site-footer a { color: #80c8f5; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+        }
     </style>
 </head>
 <body>
-    <div id="loading-screen">
-        <div class="spinner"></div>
+    <a class="skip-link" href="#local-search" onclick="switchView('list')">検索へ移動</a>
+    <noscript>閲覧にはJavaScriptが必要です。<a href="https://github.com/yuto0101kondo/disaster-archive">資料の出典と利用方法</a>をご確認ください。</noscript>
+    <div id="loading-screen" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
         <div class="loading-text">
             データを読み込み中です...<br>
             <span class="loading-subtext">※データ量が多いため、数秒〜十数秒かかります<br>※Wi-Fi環境での閲覧を推奨します</span>
@@ -135,22 +165,25 @@
     <div id="header">
         <h1>災害空間変遷アーカイブ <span class="beta-badge">Beta</span></h1>
         <div class="view-toggle">
-            <button id="btn-list" class="active" onclick="switchView('list')">📋 一覧</button>
-            <button id="btn-map" onclick="switchView('map')">🗺️ 地図</button>
+            <button id="btn-list" class="active" aria-pressed="true" aria-controls="list-container" onclick="switchView('list')">📋 一覧</button>
+            <button id="btn-map" aria-pressed="false" aria-controls="map-container" onclick="switchView('map')">🗺️ 地図</button>
+            <a href="https://github.com/yuto0101kondo/disaster-archive/blob/main/README.en.md" lang="en">English guide</a>
         </div>
     </div>
+    <div id="data-status" role="status" aria-live="polite">データの読み込みを開始します…</div>
     
     <div class="disclaimer">
         <strong>⚠️ データに関する注意事項:</strong> 本アーカイブの位置情報や説明文はAI解析等を含み、事実と異なる場合があります。参考資料としてご利用ください。
     </div>
 
-    <div id="map-container">
+    <div id="map-container" role="region" aria-label="災害記録の地図">
         <div id="map" style="width: 100%; height: 100%;"></div>
+        <div id="map-status" role="status" aria-live="polite"></div>
         
         <div id="layer-control">
-            <div id="layer-control-toggle" onclick="toggleLayerControl()">
+            <button id="layer-control-toggle" aria-expanded="true" aria-controls="layer-control-content" onclick="toggleLayerControl()">
                 <span>⚙️ 地図設定</span><span>▼</span>
-            </div>
+            </button>
             <div id="layer-control-content">
                 <div class="layer-options">
                     <label><input type="radio" name="map_layer" value="std" checked onchange="changeLayer()"> 🗺️ 標準地図</label>
@@ -160,7 +193,7 @@
                 
                 <div id="slider-container">
                     <div id="year-label">2011年</div>
-                    <input type="range" id="year-slider" min="2007" max="2024" value="2011" oninput="updateAerialYear(this.value)">
+                    <input type="range" id="year-slider" aria-label="航空写真の撮影年" min="2007" max="2024" value="2011" oninput="updateAerialYear(this.value)">
                     <span class="map-warning">※国土地理院が撮影した地域・年のみ<br>※ズームインしないと表示されません</span>
                 </div>
 
@@ -184,13 +217,13 @@
         </div>
     </div>
 
-    <div id="list-container">
+    <div id="list-container" role="main" aria-label="災害記録の検索と一覧" tabindex="-1">
         <div class="list-controls">
             <div style="margin-bottom: 15px;">
-                <label style="font-size: 0.9rem; font-weight: bold; margin-bottom: 5px; display: block; color: var(--text-color);">🔍 検索</label>
+                <label for="local-search" style="font-size: 0.9rem; font-weight: bold; margin-bottom: 5px; display: block; color: var(--text-color);">🔍 検索</label>
                 
                 <div class="search-row">
-                    <input type="text" id="local-search" placeholder="地名や状況を入力 (例: 避難所, 輪島市)" onkeypress="handleKeyPress(event)">
+                    <input type="search" id="local-search" placeholder="地名や状況を入力 (例: 避難所, 輪島市)" onkeydown="handleKeyPress(event)">
                     <button class="search-btn" onclick="executeSearch()">検索</button>
                 </div>
 
@@ -199,452 +232,55 @@
             
             <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
             
-            <div class="filter-group" id="ds-filters">
-                <label>データ:</label>
-                <div class="chip active" onclick="toggleDataset(this, 'all')">すべて</div>
-                <div class="chip" onclick="toggleDataset(this, 'noto')">石川県(能登)</div>
-                <div class="chip" onclick="toggleDataset(this, 'shinsai')">国交省</div>
-                <div class="chip" onclick="toggleDataset(this, 'yahoo')">Yahoo!</div>
+            <div class="filter-group" id="ds-filters" role="group" aria-label="データ">
+                <span class="filter-label">データ:</span>
+                <button type="button" class="chip active" aria-pressed="true" onclick="toggleDataset(this, 'all')">すべて</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="toggleDataset(this, 'noto')">石川県(能登)</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="toggleDataset(this, 'shinsai')">国交省</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="toggleDataset(this, 'yahoo')">Yahoo!</button>
             </div>
             
-            <div class="filter-group" id="precision-filters">
-                <label>位置精度:</label>
-                <div class="chip active" onclick="setPrecision(this, 'all')">すべて</div>
-                <div class="chip" onclick="setPrecision(this, 'building')">🎯施設単位</div>
-                <div class="chip" onclick="setPrecision(this, 'area-centroid')">📍地区代表点</div>
-                <div class="chip" onclick="setPrecision(this, 'uncertain')">❓推定</div>
+            <div class="filter-group" id="precision-filters" role="group" aria-label="位置精度">
+                <span class="filter-label">位置精度:</span>
+                <button type="button" class="chip active" aria-pressed="true" onclick="setPrecision(this, 'all')">すべて</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="setPrecision(this, 'building')">🎯施設単位</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="setPrecision(this, 'area-centroid')">📍地区代表点</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="setPrecision(this, 'uncertain')">❓推定</button>
             </div>
 
-            <div class="filter-group" id="category-filters">
-                <label>カテゴリ:</label>
-                <div class="chip active" onclick="toggleCategory(this, 'all')">すべて</div>
-                <div class="chip" onclick="toggleCategory(this, '🌊津波・地震被害')">🌊津波・地震被害</div>
-                <div class="chip" onclick="toggleCategory(this, '🏠避難所・避難生活')">🏠避難所・避難生活</div>
-                <div class="chip" onclick="toggleCategory(this, '🚁救援・支援活動')">🚁救援・支援活動</div>
-                <div class="chip" onclick="toggleCategory(this, '🔧インフラ復旧')">🔧インフラ復旧</div>
-                <div class="chip" onclick="toggleCategory(this, '🏗️まちづくり・復興')">🏗️まちづくり・復興</div>
-                <div class="chip" onclick="toggleCategory(this, '🌱日常の復帰')">🌱日常の復帰</div>
-                <div class="chip" onclick="toggleCategory(this, '📦その他')">📦その他</div>
+            <div class="filter-group" id="category-filters" role="group" aria-label="カテゴリ">
+                <span class="filter-label">カテゴリ:</span>
+                <button type="button" class="chip active" aria-pressed="true" onclick="toggleCategory(this, 'all')">すべて</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="toggleCategory(this, '🌊津波・地震被害')">🌊津波・地震被害</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="toggleCategory(this, '🏠避難所・避難生活')">🏠避難所・避難生活</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="toggleCategory(this, '🚁救援・支援活動')">🚁救援・支援活動</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="toggleCategory(this, '🔧インフラ復旧')">🔧インフラ復旧</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="toggleCategory(this, '🏗️まちづくり・復興')">🏗️まちづくり・復興</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="toggleCategory(this, '🌱日常の復帰')">🌱日常の復帰</button>
+                <button type="button" class="chip" aria-pressed="false" onclick="toggleCategory(this, '📦その他')">📦その他</button>
             </div>
         </div>
         
+        <p id="result-status" role="status" aria-live="polite"></p>
         <div class="card-grid" id="card-grid"></div>
         <button id="load-more" onclick="loadMoreCards()">もっと見る</button>
 
         <div class="site-footer">
             <p style="margin: 0 0 5px 0; font-weight: bold; color: var(--text-color);">【データ・写真の出典について】</p>
-            <p style="margin: 0 0 10px 0;">本アーカイブは、以下の機関・プロジェクトが公開しているオープンデータおよび資料を活用して作成されています。</p>
+            <p style="margin: 0 0 10px 0;">本アーカイブは、以下の機関・プロジェクトが公開している資料を参照しています。公開資料の再利用には、提供元・資料ごとの条件が適用されます。</p>
             <ul>
-                <li>出典：<a href="https://archive-shinsai.yahoo.co.jp/" target="_blank">Yahoo! JAPAN 東日本大震災 写真保存プロジェクト</a></li>
-                <li>出典：<a href="https://infra-archive311.thr.mlit.go.jp/" target="_blank">国土交通省 震災伝承館</a></li>
-                <li>出典：<a href="https://noto-archive.pref.ishikawa.lg.jp/" target="_blank">石川県 令和6年能登半島地震アーカイブ</a></li>
-                <li>地図・航空写真：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a></li>
+                <li>出典：<a href="https://archive-shinsai.yahoo.co.jp/" target="_blank" rel="noopener noreferrer">Yahoo! JAPAN 東日本大震災 写真保存プロジェクト</a></li>
+                <li>メタデータ：<a href="https://kn.ndl.go.jp/" target="_blank" rel="noopener noreferrer">国立国会図書館 東日本大震災アーカイブ（ひなぎく）</a></li>
+                <li>出典：<a href="https://infra-archive311.thr.mlit.go.jp/" target="_blank" rel="noopener noreferrer">国土交通省 震災伝承館</a></li>
+                <li>出典：<a href="https://noto-archive.pref.ishikawa.lg.jp/" target="_blank" rel="noopener noreferrer">石川県 令和6年能登半島地震アーカイブ</a></li>
+                <li>地図・航空写真：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a></li>
+                <li>位置補正の参照元に<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors（ODbL）</a>等を含みます。<a href="https://github.com/yuto0101kondo/disaster-archive/blob/main/DATA_SOURCES.md">出典・利用条件と来歴の確認状況</a></li>
             </ul>
             <p style="margin: 0; font-size: 0.75rem;">※本サイトは学習・研究等を目的に作成された非公式のアーカイブであり、各データの著作権は元の提供者に帰属します。</p>
         </div>
     </div>
 
-    <script>
-        let DISASTER_DATA = [];
-        let map, markerCluster;
-        let activeLayer = null;
-        let baseLayer = null;
-        let currentYear = 2011;
-        let filteredData = [];
-        let displayCount = 0;
-        const BATCH_SIZE = 50;
-        let currentDataset = 'all';
-        let currentCategory = 'all';
-        let currentPrecision = 'all';
-
-        // XSS対策: データ由来の文字列は必ずエスケープして挿入する
-        const esc = s => String(s ?? '').replace(/[&<>"']/g,
-            c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        // URLは http(s) のみ許可
-        const safeUrl = u => /^https?:\/\//.test(String(u ?? '')) ? esc(u) : '';
-
-        // 画像読み込み失敗時のフォールバック: サムネイル→案内表示の順に切替
-        // (提供元アーカイブの終了で画像が消えても壊れた画像アイコンを出さない)
-        window.imgFail = function (img, fallback) {
-            if (fallback && img.src !== fallback && !img.dataset.fb) {
-                img.dataset.fb = '1';
-                img.src = fallback;
-                return;
-            }
-            const ph = document.createElement('div');
-            ph.className = 'img-missing';
-            ph.innerHTML = '🖼️ 画像を読み込めませんでした<br>クリックで提供元アーカイブを開きます';
-            img.replaceWith(ph);
-        };
-
-        function showLoader(mainText, subText) {
-            const loader = document.getElementById('loading-screen');
-            document.querySelector('.loading-text').innerHTML = `${mainText}<br><span class="loading-subtext">${subText}</span>`;
-            loader.style.display = 'flex';
-            setTimeout(() => { loader.style.opacity = '1'; }, 10);
-        }
-
-        function hideLoader() {
-            const loader = document.getElementById('loading-screen');
-            loader.style.opacity = '0';
-            setTimeout(() => { loader.style.display = 'none'; }, 300);
-        }
-
-        function loadScript(src) {
-            return new Promise((resolve, reject) => {
-                const s = document.createElement('script');
-                s.src = src; s.onload = resolve; s.onerror = reject;
-                document.head.appendChild(s);
-            });
-        }
-
-        // データを1ファイルずつ段階的に読み込み、最初のチャンクで操作可能にする
-        async function loadData() {
-            const parts = ['disaster_data_1.js', 'disaster_data_2.js', 'disaster_data_3.js', 'disaster_data_4.js'];
-            for (let i = 0; i < parts.length; i++) {
-                await loadScript(parts[i]);
-                DISASTER_DATA = DISASTER_DATA.concat(window['DATA_' + (i + 1)]);
-                applyFilters();
-                if (i === 0) hideLoader();  // 最初のチャンクで操作可能に。残りは背景で読み込む
-                document.getElementById('btn-list').innerText =
-                    i < parts.length - 1 ? `📋 一覧 (${filteredData.length}件・読込中${i + 1}/4)`
-                                         : `📋 一覧 (${filteredData.length}件)`;
-            }
-            updateMapMarkers();
-        }
-
-        window.onload = async () => {
-            initMap();
-            if (window.innerWidth <= 768) {
-                document.getElementById('layer-control').classList.add('collapsed');
-            }
-            try {
-                await loadData();
-            } catch (e) {
-                showLoader('データの読み込みに失敗しました', '通信環境をご確認のうえ再読み込みしてください');
-            }
-        };
-
-        function executeSearch() {
-            showLoader('検索・絞り込み中...', 'データを抽出しています...');
-            setTimeout(() => {
-                applyFilters();
-                hideLoader();
-            }, 100);
-        }
-
-        function handleKeyPress(e) {
-            if (e.key === 'Enter') {
-                document.getElementById('local-search').blur();
-                executeSearch();
-            }
-        }
-
-        function toggleLayerControl() {
-            document.getElementById('layer-control').classList.toggle('collapsed');
-        }
-
-        function switchView(view) {
-            document.getElementById('btn-map').classList.toggle('active', view === 'map');
-            document.getElementById('btn-list').classList.toggle('active', view === 'list');
-            document.getElementById('map-container').style.display = view === 'map' ? 'block' : 'none';
-            document.getElementById('list-container').style.display = view === 'list' ? 'block' : 'none';
-            
-            if (view === 'map' && map) {
-                setTimeout(() => { map.invalidateSize(); }, 100);
-            }
-        }
-        
-        window.toggleDesc = function(elementId, btn) {
-            const el = document.getElementById(elementId);
-            if (el.classList.contains('expanded')) {
-                el.classList.remove('expanded');
-                btn.innerText = '続きを読む';
-            } else {
-                el.classList.add('expanded');
-                btn.innerText = '閉じる';
-            }
-        };
-
-        // マーカーアイコンを明示定義（iconSize と iconAnchor を画像実寸に一致させる）
-        // marker-icon.png は 25x41px。アンカーは [横中央, 縦下端] = ピンの尖った先端。
-        const ICON_BASE = {
-            iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-            iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-            shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-            iconSize: [25, 41],
-            iconAnchor: [12, 41],      // 横: 25/2≒12(中央), 縦: 41(下端=先端)
-            popupAnchor: [0, -41],     // 吹き出しがピン先端の真上から出る
-            shadowSize: [41, 41],
-            shadowAnchor: [12, 41]     // 影もピン先端基準で揃える
-        };
-        // 位置精度(loc_precision)別のアイコン。色は CSS filter で変える(位置調整は iconAnchor に統一)
-        const MARKER_ICON = L.icon(ICON_BASE);                                              // building: 青
-        const MARKER_ICON_AREA = L.icon({ ...ICON_BASE, className: 'pin-area' });           // area-centroid: 橙
-        const MARKER_ICON_UNCERTAIN = L.icon({ ...ICON_BASE, className: 'pin-uncertain' }); // uncertain: 灰
-        const PRECISION_META = {
-            'building':      { icon: () => MARKER_ICON,           opacity: 1.0,  label: '🎯施設単位' },
-            'area-centroid': { icon: () => MARKER_ICON_AREA,      opacity: 1.0,  label: '📍地区代表点' },
-            'uncertain':     { icon: () => MARKER_ICON_UNCERTAIN, opacity: 0.65, label: '❓位置推定' }
-        };
-
-        function initMap() {
-            map = L.map('map').setView([37.5, 138.5], 6);
-            
-            baseLayer = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', {
-                attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>'
-            });
-            activeLayer = baseLayer;
-            activeLayer.addTo(map);
-            
-            L.control.locate({ position: "bottomright", flyTo: true, showPopup: false, strings: { title: "現在地を表示" } }).addTo(map);
-
-            markerCluster = L.markerClusterGroup({
-                chunkedLoading: true,
-                maxClusterRadius: 50,
-                // 同一座標に数百件が積み重なるクラスタ(地区代表点への集約)では
-                // スパイダー展開もズームも機能しないため、既定挙動を止めて
-                // clusterclick で一覧ポップアップ/ズームを自前制御する
-                spiderfyOnMaxZoom: false,
-                zoomToBoundsOnClick: false,
-                // クラスターアイコンも iconSize/iconAnchor を明示（40x40の円形バッジを
-                // 座標の真上に中心合わせ。デフォルトの暗黙センタリングに頼らない）
-                iconCreateFunction: function (cluster) {
-                    const count = cluster.getChildCount();
-                    let sizeClass = ' marker-cluster-';
-                    if (count < 10) sizeClass += 'small';
-                    else if (count < 100) sizeClass += 'medium';
-                    else sizeClass += 'large';
-                    return L.divIcon({
-                        html: '<div><span>' + count + '</span></div>',
-                        className: 'marker-cluster' + sizeClass,
-                        iconSize: [40, 40],
-                        iconAnchor: [20, 20]   // 円の中心 = クラスター重心
-                    });
-                }
-            });
-            map.addLayer(markerCluster);
-
-            markerCluster.on('clusterclick', function (e) {
-                const cluster = e.layer;
-                const b = cluster.getBounds();
-                const spanM = b.getNorthEast().distanceTo(b.getSouthWest());
-                // 地理的な広がりがあるクラスタは従来どおりズームで展開
-                if (spanM > 80 && map.getZoom() < 17) {
-                    cluster.zoomToBounds({ padding: [20, 20] });
-                    return;
-                }
-                openClusterListPopup(cluster);
-            });
-        }
-
-        // 同一(ほぼ同一)地点に集約されたクラスタの中身を一覧表示する
-        function openClusterListPopup(cluster) {
-            const children = cluster.getAllChildMarkers();
-            const total = children.length;
-            const MAX_ITEMS = 80;
-            const allAreaCentroid = children.every(m => m.recordData && m.recordData.loc_precision !== 'building');
-            let html = `<div><h4 class="popup-title">この地点の記録 ${total}件</h4>`;
-            if (allAreaCentroid) {
-                html += `<div class="cluster-list-note">⚠️ この地点は地区・市町村の代表点です。個々の写真の実際の撮影場所は、この地区内の別々の場所です。</div>`;
-            }
-            html += '<div class="cluster-list">';
-            children.slice(0, MAX_ITEMS).forEach(m => {
-                const d = m.recordData;
-                if (!d) return;
-                const thumb = safeUrl(d.image_thumb || d.image_full);
-                const link = safeUrl(d.link);
-                const prec = PRECISION_META[d.loc_precision] || PRECISION_META['uncertain'];
-                html += `
-                    <div class="cluster-list-item" ${link ? `onclick="window.open('${link}', '_blank')"` : ''}>
-                        ${thumb ? `<img src="${thumb}" loading="lazy" onerror="this.style.display='none'">` : ''}
-                        <div>
-                            <div class="cl-title">${esc(d.title)}</div>
-                            <div class="cl-meta">📍 ${esc(d.spot)}　${prec.label}</div>
-                        </div>
-                    </div>`;
-            });
-            html += '</div>';
-            if (total > MAX_ITEMS) {
-                const firstSpot = (children[0].recordData && children[0].recordData.spot) || '';
-                html += `<div class="cluster-list-more">他 ${total - MAX_ITEMS} 件（検索タブで「${esc(firstSpot)}」を検索すると全件表示できます）</div>`;
-            }
-            html += '</div>';
-            L.popup({ maxWidth: 320 })
-                .setLatLng(cluster.getLatLng())
-                .setContent(html)
-                .openOn(map);
-        }
-
-        function updateMapMarkers() {
-            markerCluster.clearLayers();
-            const mapDS = document.querySelector('input[name="map_dataset"]:checked').value;
-            
-            const mapData = DISASTER_DATA.filter(d => {
-                if (!d.has_coord || !d.lat || !d.lon) return false;
-                if (mapDS === 'noto' && d.dataset !== 'noto') return false;
-                if (mapDS === 'higashinihon' && (d.dataset !== 'shinsai' && d.dataset !== 'yahoo')) return false;
-                if (currentPrecision !== 'all' && (d.loc_precision || 'uncertain') !== currentPrecision) return false;
-                return true;
-            });
-            
-            let markers = [];
-            mapData.forEach(d => {
-                const prec = PRECISION_META[d.loc_precision] || PRECISION_META['uncertain'];
-                const marker = L.marker([d.lat, d.lon], { icon: prec.icon(), opacity: prec.opacity });
-                marker.recordData = d;   // クラスタ一覧ポップアップで参照する
-                let badgeHtml = '';
-                if(d.dataset === 'noto') badgeHtml = '<span class="popup-tag" style="background:#e74c3c;color:white;">能登(石川県)</span>';
-                else if(d.dataset === 'shinsai') badgeHtml = '<span class="popup-tag" style="background:#2980b9;color:white;">東日本(国交省)</span>';
-                else badgeHtml = '<span class="popup-tag" style="background:#8e44ad;color:white;">東日本(Yahoo)</span>';
-
-                const imgSrc = safeUrl(d.image_full || d.image_thumb);
-                const imgFallback = safeUrl(d.image_thumb);
-                const link = safeUrl(d.link);
-                const safeDesc = esc(d.desc);
-                const safeId = esc(d.id);
-                const descBtn = safeDesc.length > 60 ? `<button class="toggle-desc-btn" onclick="toggleDesc('desc-popup-${safeId}', this)">続きを読む</button>` : '';
-
-                const popupHtml = `
-                    <div>
-                        ${imgSrc ? `<a href="${link}" target="_blank" title="クリックで元の画像/ページを開く"><img src="${imgSrc}" class="popup-img" onerror="imgFail(this, '${imgFallback}')"></a>` : ''}
-                        ${badgeHtml}<span class="popup-tag">${esc(d.category_norm || d.category)}</span><span class="popup-tag">${prec.label}</span>
-                        <h4 class="popup-title">${esc(d.title)}</h4>
-                        <div class="popup-desc" id="desc-popup-${safeId}">${safeDesc}</div>
-                        ${descBtn}
-                        <div class="popup-meta">📍 ${esc(d.spot)} <br> 🕐 ${esc(d.phase || '-')}</div>
-                    </div>`;
-                marker.bindPopup(popupHtml);
-                markers.push(marker);
-            });
-            markerCluster.addLayers(markers);
-        }
-
-        function changeLayer() {
-            const mode = document.querySelector('input[name="map_layer"]:checked').value;
-            document.getElementById('slider-container').style.display = (mode === 'yearly') ? 'block' : 'none';
-            if (activeLayer) map.removeLayer(activeLayer);
-            
-            if (mode === 'std') {
-                activeLayer = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', { attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>' });
-            } else if (mode === 'seamless') {
-                activeLayer = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', { attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院(最新シームレス)</a>', maxZoom: 18 });
-            } else if (mode === 'yearly') {
-                updateAerialYear(document.getElementById('year-slider').value); return;
-            }
-            activeLayer.addTo(map);
-        }
-
-        function updateAerialYear(year) {
-            currentYear = year;
-            document.getElementById('year-label').innerText = `${year}年`;
-            const mode = document.querySelector('input[name="map_layer"]:checked').value;
-            if (mode !== 'yearly') return;
-            if (activeLayer) map.removeLayer(activeLayer);
-            
-            const url = `https://cyberjapandata.gsi.go.jp/xyz/nendophoto${year}/{z}/{x}/{y}.png`;
-            activeLayer = L.tileLayer(url, {
-                attribution: `国土地理院 (${year}年)`, minZoom: 14, maxZoom: 18,
-                errorTileUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
-            });
-            activeLayer.addTo(map);
-        }
-
-        function toggleDataset(el, dataset) {
-            document.querySelectorAll('#ds-filters .chip').forEach(c => c.classList.remove('active'));
-            el.classList.add('active');
-            currentDataset = dataset;
-            executeSearch();
-        }
-
-        function setPrecision(el, p) {
-            currentPrecision = p;
-            document.querySelectorAll('#precision-filters .chip').forEach(c => c.classList.remove('active'));
-            el.classList.add('active');
-            const radio = document.querySelector(`input[name="map_precision"][value="${p}"]`);
-            if (radio) radio.checked = true;
-            executeSearch();
-            updateMapMarkers();
-        }
-
-        function setPrecisionFromMap(p) {
-            currentPrecision = p;
-            document.querySelectorAll('#precision-filters .chip').forEach((c, i) => {
-                c.classList.toggle('active', ['all', 'building', 'area-centroid', 'uncertain'][i] === p);
-            });
-            executeSearch();
-            updateMapMarkers();
-        }
-
-        function toggleCategory(el, cat) {
-            document.querySelectorAll('#category-filters .chip').forEach(c => c.classList.remove('active'));
-            el.classList.add('active');
-            currentCategory = cat;
-            executeSearch();
-        }
-
-        function applyFilters() {
-            const kw = document.getElementById('local-search').value.toLowerCase();
-            filteredData = DISASTER_DATA.filter(d => {
-                const matchDS = currentDataset === 'all' || d.dataset === currentDataset;
-                const matchCat = currentCategory === 'all' || d.category_norm === currentCategory;
-                const matchPrec = currentPrecision === 'all' || (d.loc_precision || 'uncertain') === currentPrecision;
-                const matchKw = kw === '' || (d.title && d.title.toLowerCase().includes(kw)) ||
-                               (d.desc && d.desc.toLowerCase().includes(kw)) ||
-                               (d.spot && d.spot.toLowerCase().includes(kw));
-                return matchDS && matchCat && matchPrec && matchKw;
-            });
-            renderList();
-        }
-
-        function renderList() {
-            displayCount = 0;
-            document.getElementById('card-grid').innerHTML = '';
-            loadMoreCards();
-        }
-
-        function loadMoreCards() {
-            const container = document.getElementById('card-grid');
-            const fragment = document.createDocumentFragment();
-            const nextBatch = filteredData.slice(displayCount, displayCount + BATCH_SIZE);
-            
-            nextBatch.forEach(d => {
-                let badgeHtml = '';
-                if(d.dataset === 'noto') badgeHtml = '<span class="popup-tag" style="background:#e74c3c;color:white;">能登(石川県)</span>';
-                else if(d.dataset === 'shinsai') badgeHtml = '<span class="popup-tag" style="background:#2980b9;color:white;">東日本(国交省)</span>';
-                else badgeHtml = '<span class="popup-tag" style="background:#8e44ad;color:white;">東日本(Yahoo)</span>';
-
-                const cardPrec = PRECISION_META[d.loc_precision] || PRECISION_META['uncertain'];
-                const coordBadge = d.has_coord
-                    ? `<span class="popup-tag">${cardPrec.label}</span>`
-                    : '<span class="popup-tag" style="background:#f39c12;color:white;">位置推定不可</span>';
-                const imgSrc = safeUrl(d.image_full || d.image_thumb);
-                const imgFallback = safeUrl(d.image_thumb);
-                const link = safeUrl(d.link);
-                const safeDesc = esc(d.desc);
-                const safeId = esc(d.id);
-                const descBtn = safeDesc.length > 60 ? `<button class="toggle-desc-btn" onclick="toggleDesc('desc-card-${safeId}', this)">続きを読む</button>` : '';
-
-                const card = document.createElement('div');
-                card.className = 'card';
-                card.innerHTML = `
-                    ${imgSrc ? `<a href="${link}" target="_blank" title="クリックで元の画像/ページを開く"><img src="${imgSrc}" class="card-img" loading="lazy" onerror="imgFail(this, '${imgFallback}')"></a>` : '<div class="card-img" style="display:flex;align-items:center;justify-content:center;color:var(--secondary-text);">画像なし</div>'}
-                    <div class="card-content">
-                        <div style="margin-bottom:5px;">${badgeHtml}${coordBadge}<span class="popup-tag">${esc(d.category_norm || d.category)}</span></div>
-                        <h4 class="card-title">${esc(d.title)}</h4>
-                        <div class="card-desc" id="desc-card-${safeId}">${safeDesc}</div>
-                        ${descBtn}
-                        <div class="card-meta">📍 ${esc(d.spot || '不明')} <br> 🕐 ${esc(d.phase || '-')}</div>
-                    </div>
-                `;
-                fragment.appendChild(card);
-            });
-            container.appendChild(fragment);
-            displayCount += nextBatch.length;
-            
-            document.getElementById('load-more').style.display = displayCount >= filteredData.length ? 'none' : 'block';
-            document.getElementById('btn-list').innerText = `📋 一覧 (${filteredData.length}件)`;
-        }
-    </script>
+    <script src="assets/archive-core.js"></script>
+    <script src="assets/app.js"></script>
 </body>
 </html>
