@@ -7,6 +7,7 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const { checkMapRenderRace } = require('../tests/map-render.cjs');
 
 const root = path.resolve(__dirname, '..');
 const sitePath = '/disaster-archive/';
@@ -102,6 +103,7 @@ const fixture = {
         await page.waitForFunction(() => document.getElementById('map-status').textContent.includes('52,614'), null, { timeout: 60000 });
         assert.equal(await page.evaluate(() => markerCluster.getLayers().length), 52614);
         await page.screenshot({ path: path.join(root, 'reports', 'map.png') });
+        await checkMapRenderRace(page);
         await page.locator('input[name="map_dataset"][value="noto"]').check();
         await page.locator('input[name="map_precision"][value="building"]').check();
         await page.waitForFunction(() => document.getElementById('map-status').textContent.startsWith('地図上の記録：'));

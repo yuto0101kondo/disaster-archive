@@ -11,9 +11,9 @@ let currentCategory = 'all';
 let currentPrecision = 'all';
 let currentView = 'list';
 let loadedParts = 0;
-let mapGeneration = 0;
-let mapSignature = '';
+let mapRender = null;
 let loaderTimer;
+let searchTimer;
 const markerCache = new WeakMap();
 
 // XSS対策: データ由来の文字列は必ずエスケープして挿入する
@@ -122,8 +122,9 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 function executeSearch() {
-    showLoader('検索・絞り込み中...', 'データを抽出しています...');
-    setTimeout(() => {
+    clearTimeout(searchTimer);
+    if (currentView === 'list') showLoader('検索・絞り込み中...', 'データを抽出しています...');
+    searchTimer = setTimeout(() => {
         applyFilters();
         hideLoader();
     }, 100);
@@ -214,7 +215,8 @@ function initMap() {
     L.control.locate({ position: "bottomright", flyTo: true, showPopup: false, strings: { title: "現在地を表示" } }).addTo(map);
 
     markerCluster = L.markerClusterGroup({
-        chunkedLoading: true,
+        // updateMapMarkers owns the batches so changing filters can cancel all pending work.
+        chunkedLoading: false,
         maxClusterRadius: 50,
         // 同一座標に数百件が積み重なるクラスタ(地区代表点への集約)では
         // スパイダー展開もズームも機能しないため、既定挙動を止めて
@@ -321,17 +323,24 @@ function createRecordMarker(d) {
     return marker;
 }
 
-async function updateMapMarkers() {
-    const generation = ++mapGeneration;
+function updateMapMarkers() {
+    const status = document.getElementById('map-status');
     if (currentView !== 'map' || !markerCluster) {
-        mapSignature = '';
+        if (mapRender) {
+            clearTimeout(mapRender.timer);
+            mapRender = null;
+            status.textContent = '';
+        }
         return;
     }
     const mapDS = document.querySelector('input[name="map_dataset"]:checked').value;
     const signature = `${loadedParts}:${mapDS}:${currentPrecision}`;
-    if (signature === mapSignature) return;
+    if (mapRender?.signature === signature) return;
+    if (mapRender) clearTimeout(mapRender.timer);
+    // Keep the current request as owner both during drawing and after completion.
+    const render = { signature, timer: null };
+    mapRender = render;
     markerCluster.clearLayers();
-    const status = document.getElementById('map-status');
     status.textContent = '地図上の記録を準備しています…';
 
     const mapData = DISASTER_DATA.filter(d => {
@@ -342,17 +351,20 @@ async function updateMapMarkers() {
         return true;
     });
 
-    // Yield between batches; stale filter jobs must never add their remaining markers.
-    for (let offset = 0; offset < mapData.length; offset += 500) {
-        if (generation !== mapGeneration) return;
+    let offset = 0;
+    function addBatch() {
+        if (mapRender !== render) return;
         const markers = mapData.slice(offset, offset + 500).map(createRecordMarker);
         markerCluster.addLayers(markers);
-        await new Promise(resolve => setTimeout(resolve, 0));
+        offset += markers.length;
+        if (offset < mapData.length) {
+            render.timer = setTimeout(addBatch, 0);
+        } else {
+            render.timer = null;
+            status.textContent = `地図上の記録：${mapData.length.toLocaleString()}件`;
+        }
     }
-    if (generation === mapGeneration) {
-        mapSignature = signature;
-        status.textContent = `地図上の記録：${mapData.length.toLocaleString()}件`;
-    }
+    addBatch();
 }
 
 function changeLayer() {
