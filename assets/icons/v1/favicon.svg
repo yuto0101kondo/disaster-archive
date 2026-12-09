@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>災害空間変遷アーカイブ</title>
+  <rect width="64" height="64" fill="#2c3e50"/>
+  <path fill="#3498db" d="m8 41 24 12 24-12v6L32 59 8 47z"/>
+  <path fill="#75c4ef" d="m8 30 24 12 24-12v6L32 48 8 36z"/>
+  <path fill="#c1e6fa" d="M8 23 32 10l24 13-24 13z"/>
+</svg>

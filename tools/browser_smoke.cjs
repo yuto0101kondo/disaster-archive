@@ -9,7 +9,11 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
-const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css' };
+const sitePath = '/disaster-archive/';
+const types = {
+    '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css',
+    '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png'
+};
 const fixture = {
     id: 'noto_test', dataset: 'noto', title: '輪島市 <Test>', desc: 'Description '.repeat(20),
     spot: '輪島市', category: 'Test', category_norm: '📦その他', phase: 'test',
@@ -30,9 +34,10 @@ const fixture = {
     }
     const server = http.createServer(async (req, res) => {
         try {
-            const file = path.resolve(root, '.' + new URL(req.url, 'http://localhost').pathname);
-            if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
-            const target = file.endsWith(path.sep) ? file + 'index.html' : file;
+            const pathname = new URL(req.url, 'http://localhost').pathname;
+            if (!pathname.startsWith(sitePath)) { res.writeHead(404).end(); return; }
+            const target = path.resolve(root, pathname.slice(sitePath.length) || 'index.html');
+            if (!target.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
             res.setHeader('Content-Type', types[path.extname(target)] || 'application/octet-stream');
             res.end(await fs.readFile(target));
         } catch { res.writeHead(404).end(); }
@@ -41,7 +46,7 @@ const fixture = {
     const browser = await chromium.launch({ headless: true,
         ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
     try {
-        const base = `http://127.0.0.1:${server.address().port}/index.html`;
+        const base = `http://127.0.0.1:${server.address().port}${sitePath}`;
         const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
@@ -55,6 +60,28 @@ const fixture = {
             return route.abort();
         });
         await page.goto(base, { waitUntil: 'domcontentloaded' });
+        // Load the icon URLs in a blank page without the archive's request interception.
+        const iconPage = await browser.newPage();
+        for (const [rel, name, dimensions] of [
+            ['icon', 'favicon.ico', [16, 32, 48]],
+            ['icon', 'favicon.svg', [64]],
+            ['apple-touch-icon', 'apple-touch-icon.png', [180]]
+        ]) {
+            const link = page.locator(`head link[rel="${rel}"][href$="/${name}"]`);
+            const url = await link.evaluate(el => el.href);
+            assert.ok(url.startsWith(base), `Icon outside project site: ${url}`);
+            const response = await page.request.get(url);
+            assert.equal(response.status(), 200, name);
+            assert.equal(response.headers()['content-type'], types[path.extname(name)]);
+            const [width, height] = await iconPage.evaluate(src => new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve([image.naturalWidth, image.naturalHeight]);
+                image.onerror = () => reject(new Error(`Cannot load ${src}`));
+                image.src = src;
+            }), url);
+            assert.ok(dimensions.includes(width) && width === height, `Unexpected dimensions: ${name}`);
+        }
+        await iconPage.close();
         await page.waitForFunction(() => document.getElementById('data-status').textContent.includes('53,320'));
         assert.equal(await page.locator('.card').count(), 50);
         assert.equal(await page.evaluate(() => typeof map), 'undefined');
