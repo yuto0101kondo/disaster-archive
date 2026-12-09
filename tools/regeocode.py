@@ -32,7 +32,8 @@ v2 での安全策 (誤爆対策):
   ・結果が日本の範囲外(緯度24-46, 経度122-146)の場合は採用しない。
 
 ・API結果は cache ファイル(JSON)に保存され、中断後も再開できる
-・レート制限: 1リクエストあたり最低0.9秒 (Nominatim 利用規約準拠)
+・レート制限: 最低1秒。公開Nominatimは定期・長時間処理に配慮して最低15秒。
+  利用前に https://operations.osmfoundation.org/policies/nominatim/ を確認すること。
 ・実行例:
     python3 tools/regeocode.py --dry-run --limit 100     # まず動作確認
     python3 tools/regeocode.py                            # 全件処理
@@ -56,7 +57,8 @@ GSI_URL = 'https://msearch.gsi.go.jp/address-search/AddressSearch?q={q}'
 NOMINATIM_URL = ('https://nominatim.openstreetmap.org/search'
                  '?format=jsonv2&countrycodes=jp&limit=6&q={q}')
 USER_AGENT = 'disaster-archive-regeocoder/2.0 (github.com/yuto0101kondo/disaster-archive)'
-THROTTLE_SEC = 0.9
+THROTTLE_SEC = 1.0
+NOMINATIM_BULK_INTERVAL = 15.0
 JAPAN_BOUNDS = (24.0, 46.0, 122.0, 146.0)  # lat_min, lat_max, lon_min, lon_max
 
 NOMINATIM_POI_CLASSES = {
@@ -233,11 +235,11 @@ class Geocoder:
         self.n_calls = 0
         self.n_cache_hits = 0
 
-    def _throttle(self):
-        wait = THROTTLE_SEC - (time.time() - self.last_req)
+    def _throttle(self, interval=THROTTLE_SEC):
+        wait = interval - (time.monotonic() - self.last_req)
         if wait > 0:
             time.sleep(wait)
-        self.last_req = time.time()
+        self.last_req = time.monotonic()
 
     def save_cache(self):
         os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
@@ -245,15 +247,17 @@ class Geocoder:
             json.dump(self.cache, f, ensure_ascii=False)
 
     def _call(self, key, url):
-        if key in self.cache:
+        if key in self.cache and not (isinstance(self.cache[key], dict)
+                                      and 'error' in self.cache[key]):
             self.n_cache_hits += 1
             return self.cache[key]
-        self._throttle()
+        self._throttle(NOMINATIM_BULK_INTERVAL if key.startswith('osm:') else THROTTLE_SEC)
         self.n_calls += 1
         try:
             result = http_json(url)
         except Exception as e:
-            result = {'error': str(e)}
+            print(f'Geocoding request failed ({type(e).__name__}); not cached', file=sys.stderr)
+            return None
         self.cache[key] = result
         if self.n_calls % 25 == 0:
             self.save_cache()

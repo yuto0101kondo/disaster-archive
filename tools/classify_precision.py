@@ -6,9 +6,12 @@
   area-centroid : 町名・字名など行政区域レベルの記述のみ → 地区代表点(重心)レベル
   uncertain     : 座標なし / 「推定」「不明」を含む / 判定不能な自由記述
 """
-import json, re
+import argparse
+import json
+import os
+import re
 
-BASE = '/home/user/disaster-archive'
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ランドマーク(POI)を示す語彙。末尾一致でなく部分一致で判定する。
 LANDMARK_RE = re.compile(
@@ -68,6 +71,9 @@ def classify(d):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--dry-run', action='store_true')
+    args = parser.parse_args()
     from collections import Counter
     stats = Counter()
     samples = {'building': [], 'area-centroid': [], 'uncertain': []}
@@ -84,9 +90,10 @@ def main():
             if len(samples[p]) < 8 and d.get('has_coord'):
                 samples[p].append(d.get('spot') or d.get('title') or '')
         out = prefix + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';'
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write(out)
-        print(f'wrote {path}')
+        if not args.dry_run:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(out)
+        print(f'{"would write" if args.dry_run else "wrote"} {path}')
     print('\nloc_precision counts:', dict(stats))
     for k, v in samples.items():
         print(f'\n[{k}] sample spots:')

@@ -25,7 +25,7 @@ import sys
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASE, 'src'))
 
-from hinagiku.api import HinagikuClient, WINDOW_LIMIT  # noqa: E402
+from hinagiku.api import HinagikuClient, WINDOW_LIMIT, ensure_complete  # noqa: E402
 from hinagiku.models import normalize_yahoo  # noqa: E402
 from hinagiku.mapping import our_id_to_photo_id  # noqa: E402
 from hinagiku.utils import setup_logger, read_jsonl, write_jsonl  # noqa: E402
@@ -168,6 +168,7 @@ def main():
         logger.info(f'C完了: {found}/{len(missing)} 回収')
 
     state_f.close()
+    ensure_complete(total, records)
     logger.info(f'最終収穫: {len(records)}/{total}')
     write_jsonl(os.path.join(OUT_DIR, 'yahoo_shinsai_meta.jsonl.gz'),
                 records.values())

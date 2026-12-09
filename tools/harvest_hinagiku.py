@@ -19,7 +19,7 @@ import sys
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASE, 'src'))
 
-from hinagiku.api import HinagikuClient, WINDOW_LIMIT  # noqa: E402
+from hinagiku.api import HinagikuClient, HinagikuError, WINDOW_LIMIT, ensure_complete  # noqa: E402
 from hinagiku.models import normalize_yahoo  # noqa: E402
 from hinagiku.utils import setup_logger, write_jsonl, read_jsonl, progress  # noqa: E402
 
@@ -33,6 +33,8 @@ def main():
     ap.add_argument('--no-gzip', action='store_true')
     ap.add_argument('--throttle', type=float, default=1.0)
     args = ap.parse_args()
+    if not args.db.replace('_', '').isalnum() or args.throttle < 1:
+        ap.error('db must contain letters/digits/underscores; throttle must be >= 1')
 
     os.makedirs(args.out_dir, exist_ok=True)
     logger = setup_logger('harvest',
@@ -84,13 +86,14 @@ def main():
             return
         if n <= WINDOW_LIMIT or not slicers:
             if n > WINDOW_LIMIT:
-                logger.warning(f'窓超過スライス hit={n} {sig} → 先頭2,000件のみ')
+                raise HinagikuError(f'窓超過スライス hit={n} {sig}; 分割軸を追加してください')
             recs = client.fetch_window(filters=filters)
             for rid, r in recs.items():
                 if rid not in records:
                     records[rid] = r
                     state_f.write(json.dumps(r, ensure_ascii=False) + '\n')
             state_f.flush()
+            ensure_complete(n, recs)
             done_slices.add(sig)
             state_f.write(json.dumps({'_slice_done': sig}) + '\n')
             logger.info(f'slice完了 hit={n} 累計{len(records)}件 {sig[:100]}')
@@ -106,8 +109,11 @@ def main():
                      else [f2[param]] if f2.get(param) else []) + ['-' + v2 for v2 in values]
         harvest_with_state(f2, slicers[1:])
 
-    harvest_with_state(base_filter, slicers)
-    state_f.close()
+    try:
+        harvest_with_state(base_filter, slicers)
+    finally:
+        state_f.close()
+    ensure_complete(total, records)
 
     logger.info(f'収穫完了: {len(records)}件 (API呼び出し {client.n_requests}回) '
                 f'/ 期待値 {total}件')

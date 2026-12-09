@@ -4,7 +4,8 @@
 
 収穫済みメタデータ (raw/hinagiku/yahoo_shinsai_normalized.jsonl.gz) から
 画像URLを取り出し、images/yahoo/{photo_id}/{variant}.jpg へ保存する。
-既存ファイルはスキップ (リジューム可)。SHA256 を manifest.jsonl に記録し、
+manifestのURL・サイズ・SHA256と一致する既存ファイルはスキップ (リジューム可)。
+取得前に提供元の権利・利用条件を確認すること。SHA256 を manifest.jsonl に記録し、
 失敗は failed.csv に記録する。
 
 実行例:
@@ -38,8 +39,12 @@ def main():
     ap.add_argument('--throttle', type=float, default=1.0)
     ap.add_argument('--dry-run', action='store_true')
     args = ap.parse_args()
+    if args.limit < 0 or args.throttle < 1:
+        ap.error('limit must be >= 0 and throttle >= 1')
 
     variants = set(args.variants.split(','))
+    if not variants or not variants <= {'tn', 'sr', 'full'}:
+        ap.error('variants must contain only tn,sr,full')
     logger = setup_logger('imgdl', os.path.join(args.out_dir, 'download.log'))
     records = list(read_jsonl(args.meta))
     if args.limit:
@@ -64,7 +69,8 @@ def main():
     for pid, variant, url in progress(targets, total=len(targets), desc='画像取得'):
         dl.download_one(pid, variant, url)
     logger.info(f'完了: {dl.stats}')
+    return int(dl.stats['failed'] > 0)
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
