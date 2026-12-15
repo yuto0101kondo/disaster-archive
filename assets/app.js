@@ -131,7 +131,7 @@ function executeSearch() {
 }
 
 function handleKeyPress(e) {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
         executeSearch();
     }
 }
@@ -435,19 +435,20 @@ function toggleCategory(el, cat) {
 }
 
 function applyFilters() {
-    const kw = document.getElementById('local-search').value.trim().toLowerCase();
+    const terms = document.getElementById('local-search').value.toLowerCase().match(/\S+/gu) || [];
     filteredData = DISASTER_DATA.filter(d => {
         const matchDS = currentDataset === 'all' || d.dataset === currentDataset;
         const matchCat = currentCategory === 'all' || d.category_norm === currentCategory;
         const matchPrec = currentPrecision === 'all' || (d.loc_precision || 'uncertain') === currentPrecision;
-        const matchKw = kw === '' || (d.title && d.title.toLowerCase().includes(kw)) ||
-                       (d.desc && d.desc.toLowerCase().includes(kw)) ||
-                       (d.spot && d.spot.toLowerCase().includes(kw));
-        return matchDS && matchCat && matchPrec && matchKw;
+        if (!matchDS || !matchCat || !matchPrec) return false;
+        if (terms.length === 0) return true;
+        const text = [d.title, d.desc, d.spot].join('\n').toLowerCase();
+        return terms.every(term => text.includes(term));
     });
     renderList();
     document.getElementById('result-status').textContent =
-        `${filteredData.length.toLocaleString()}件の検索結果（読込 ${loadedParts}/4）`;
+        `${filteredData.length.toLocaleString()}件の検索結果（読込 ${loadedParts}/4）` +
+        (loadedParts === 4 && filteredData.length === 0 ? '。キーワードや絞り込み条件を変更してください。' : '');
 }
 
 function renderList() {

@@ -226,10 +226,11 @@
                 <label for="local-search" style="font-size: 0.9rem; font-weight: bold; margin-bottom: 5px; display: block; color: var(--text-color);">🔍 検索</label>
                 
                 <div class="search-row">
-                    <input type="search" id="local-search" placeholder="地名や状況を入力 (例: 避難所, 輪島市)" onkeydown="handleKeyPress(event)">
+                    <input type="search" id="local-search" placeholder="例：輪島市 避難所" aria-describedby="search-hint" onkeydown="handleKeyPress(event)">
                     <button class="search-btn" onclick="executeSearch()">検索</button>
                 </div>
 
+                <p id="search-hint">スペースで区切ると、すべての語を含む資料を探せます。</p>
                 <gen-search-widget configId="disaster-archive-search_1772952677006" location="global"></gen-search-widget>
             </div>
             

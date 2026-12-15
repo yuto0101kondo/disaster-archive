@@ -88,6 +88,23 @@ const fixture = {
         assert.equal(await page.evaluate(() => typeof map), 'undefined');
         await page.locator('#load-more').click();
         assert.equal(await page.locator('.card').count(), 100);
+        const expectedIds = await page.evaluate(() => DISASTER_DATA.filter(record =>
+            ['輪島市', '避難所'].every(term => [record.title, record.desc, record.spot]
+                .some(field => field?.includes(term)))).map(record => record.id));
+        assert.ok(expectedIds.length > 0);
+        for (const query of ['輪島市　避難所', ' 避難所  輪島市 ']) {
+            await page.locator('#local-search').fill(query);
+            await page.locator('#local-search').press('Enter');
+            await page.locator('#loading-screen').waitFor({ state: 'hidden' });
+            assert.deepEqual(await page.evaluate(() => filteredData.map(record => record.id)), expectedIds);
+        }
+        await page.locator('#local-search').fill('no-such-archive-record-xyz');
+        await page.locator('#local-search').dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+        assert.equal(await page.locator('#loading-screen').isVisible(), false);
+        await page.locator('.search-btn').click();
+        await page.locator('#loading-screen').waitFor({ state: 'hidden' });
+        assert.equal(await page.locator('.card').count(), 0);
+        assert.match(await page.locator('#result-status').textContent(), /絞り込み条件を変更/);
         await page.locator('#local-search').fill('輪島市');
         await page.locator('#local-search').press('Enter');
         await page.waitForFunction(() => document.getElementById('result-status').textContent.includes('検索結果'));
