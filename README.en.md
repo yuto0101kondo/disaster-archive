@@ -33,6 +33,7 @@ Location precision classifications are `building` (40,472), `area-centroid` (11,
 ## Features and architecture
 
 - Search titles, descriptions and places; filter by dataset, category and location precision; display list results in batches of 50.
+- Combine a place and a topic, for example `輪島市 避難所` (Wajima City and evacuation shelters). Each term must appear somewhere in the title, description or place. Both standard and full-width spaces separate terms.
 - Clustered map, records sharing a location, GSI standard maps and current/year-specific aerial imagery, optional current location.
 - Static HTML/CSS/JavaScript; no build step, application server or database. GitHub Pages serves the root of `main`.
 - CDN libraries: Leaflet **1.9.4**, Leaflet.markercluster **1.4.1**, Leaflet.Locate **0.79.0**, with pinned versions and Subresource Integrity.
